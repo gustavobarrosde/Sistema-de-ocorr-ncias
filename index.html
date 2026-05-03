@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>Registro de Ocorrências | Fotos + Busca</title>
+
+<!-- Tailwind + Fonts + Icons -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<style>
+  * { font-family: 'Inter', sans-serif; }
+  body {
+    background: linear-gradient(135deg, #0b1120 0%, #1a2635 100%);
+    min-height: 100vh;
+  }
+  .glass-card {
+    background: rgba(15, 25, 35, 0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+  }
+  .input-modern {
+    background: #0f172a;
+    border: 1px solid #334155;
+    transition: all 0.2s;
+    color: #f1f5f9;
+  }
+  .input-modern:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59,130,246,0.3);
+    outline: none;
+  }
+  .btn-primary {
+    background: linear-gradient(95deg, #2563eb, #1e40af);
+    transition: all 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .ocorrencia-card {
+    background: #1e293b;
+    border-left: 4px solid #3b82f6;
+    transition: all 0.2s;
+  }
+  .ocorrencia-card:hover {
+    background: #2d3a4e;
+    transform: translateX(5px);
+  }
+  .photo-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    cursor: pointer;
+    transition: 0.1s;
+  }
+  .photo-thumb:hover { transform: scale(1.05); border-color: #3b82f6; }
+  .preview-img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 2px solid #3b82f6;
+  }
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: #0f172a; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+  .badge-bri {
+    background: #f59e0b20;
+    color: #fbbf24;
+    border: 1px solid #f59e0b40;
+  }
+</style>
+</head>
+<body class="text-gray-200 p-3 md:p-5">
+
+<!-- ================= LOGIN ================= -->
+<div id="loginContainer" class="min-h-screen flex items-center justify-center p-4">
+  <div class="max-w-md w-full glass-card rounded-2xl shadow-2xl p-6 md:p-8">
+    <div class="text-center mb-6">
+      <div class="bg-blue-500/20 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-3">
+        <i class="fas fa-file-alt text-3xl text-blue-400"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-white">Sistema de Ocorrências</h2>
+      <p class="text-slate-400 text-sm">B.O / B.R.I com fotos e busca</p>
+    </div>
+    <div class="space-y-4">
+      <input id="loginUser" type="text" placeholder="Usuário" class="w-full p-3 rounded-xl input-modern">
+      <input id="loginPass" type="password" placeholder="Senha" class="w-full p-3 rounded-xl input-modern" onkeypress="if(event.key==='Enter') login()">
+      <button onclick="login()" class="btn-primary w-full p-3 rounded-xl font-semibold flex items-center justify-center gap-2">
+        <i class="fas fa-lock-open"></i> Entrar
+      </button>
+    </div>
+    <div class="text-center text-xs text-slate-500 mt-6">Dados salvos no navegador</div>
+  </div>
+</div>
+
+<!-- ================= APP PRINCIPAL ================= -->
+<div id="appContainer" class="hidden max-w-6xl mx-auto space-y-5">
+  
+  <!-- Header -->
+  <div class="glass-card rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-3">
+      <i class="fas fa-clipboard-list text-2xl text-blue-400"></i>
+      <div>
+        <h1 class="text-xl font-bold">Registro de Ocorrências</h1>
+        <p class="text-xs text-slate-400">Atendimentos, B.O e B.R.I com anexos</p>
+      </div>
+    </div>
+    <button onclick="logout()" class="bg-red-600/70 hover:bg-red-700 px-5 py-2 rounded-xl flex gap-2 items-center">
+      <i class="fas fa-sign-out-alt"></i> Sair
+    </button>
+  </div>
+
+  <!-- Formulário Nova Ocorrência -->
+  <div class="glass-card rounded-2xl p-5">
+    <div class="flex items-center gap-2 border-b border-slate-700 pb-2 mb-4">
+      <i class="fas fa-camera text-blue-400"></i>
+      <h2 class="font-semibold text-lg">Nova Ocorrência (com fotos)</h2>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div><label class="text-sm">Data</label><input id="dataOcc" type="date" class="w-full p-2.5 rounded-xl input-modern"></div>
+      <div><label class="text-sm">Hora</label><input id="horaOcc" type="time" class="w-full p-2.5 rounded-xl input-modern"></div>
+      <div><label class="text-sm">Lote / Quadra</label><input id="loteOcc" placeholder="Ex: Lote 12, Quadra 7" class="w-full p-2.5 rounded-xl input-modern"></div>
+      <div><label class="text-sm">Natureza <span class="text-amber-400">(B.R.I disponível)</span></label>
+        <select id="naturezaSelect" class="w-full p-2.5 rounded-xl input-modern"></select>
+      </div>
+      <div><label class="text-sm">Grupo / Tipificação</label><input id="grupoOcc" placeholder="Ex: Art. 42, Lei 9.605" class="w-full p-2.5 rounded-xl input-modern"></div>
+      <div><label class="text-sm">Artigo / Enquadramento</label><input id="artigoOcc" placeholder="Nº do artigo" class="w-full p-2.5 rounded-xl input-modern"></div>
+    </div>
+
+    <!-- Fotos upload -->
+    <div class="mt-4 border-t border-slate-700 pt-4">
+      <label class="text-sm font-medium flex items-center gap-2"><i class="fas fa-image text-blue-400"></i> Fotos da ocorrência (até 5 fotos)</label>
+      <div class="flex flex-wrap gap-3 mt-2 items-center">
+        <input type="file" id="fotosInput" accept="image/*" multiple class="text-sm text-slate-300 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:bg-blue-600 file:text-white file:border-0 hover:file:bg-blue-700">
+        <button type="button" onclick="limparFotosSelecionadas()" class="text-xs bg-slate-700 px-3 py-1.5 rounded-lg"><i class="fas fa-trash-alt"></i> Limpar</button>
+      </div>
+      <div id="previewFotos" class="flex flex-wrap gap-2 mt-3"></div>
+      <p class="text-xs text-slate-400 mt-1">As imagens são salvas em base64 (leve, até 5MB total)</p>
+    </div>
+
+    <button onclick="salvarOcorrencia()" class="btn-primary w-full mt-5 p-3 rounded-xl font-bold flex justify-center gap-2">
+      <i class="fas fa-save"></i> Registrar Ocorrência
+    </button>
+  </div>
+
+  <!-- Painel Admin (condicional) -->
+  <div id="adminPanel" class="glass-card rounded-2xl p-5 hidden border border-amber-500/30">
+    <div class="flex items-center gap-2 mb-3"><i class="fas fa-user-shield text-yellow-400"></i><h2 class="font-semibold">Admin - Criar Usuário</h2></div>
+    <div class="flex flex-wrap gap-3">
+      <input id="novoUser" placeholder="Usuário" class="flex-1 p-2.5 rounded-xl input-modern">
+      <input id="novoPass" type="password" placeholder="Senha" class="flex-1 p-2.5 rounded-xl input-modern">
+      <button onclick="criarUsuario()" class="bg-amber-600 px-5 rounded-xl font-semibold"><i class="fas fa-plus"></i> Criar</button>
+    </div>
+  </div>
+
+  <!-- Busca e listagem -->
+  <div class="glass-card rounded-2xl p-5">
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+      <div class="flex items-center gap-2"><i class="fas fa-search"></i><h2 class="font-semibold text-lg">Consultar Ocorrências</h2><span id="qtdTotal" class="bg-slate-700 px-2 rounded-full text-xs">0</span></div>
+      <div class="relative w-full md:w-72">
+        <i class="fas fa-filter absolute left-3 top-3 text-slate-400 text-sm"></i>
+        <input type="text" id="campoBusca" placeholder="Buscar por lote, natureza, data, grupo..." class="w-full pl-9 p-2 rounded-xl input-modern">
+      </div>
+      <button onclick="exportarCSV()" class="bg-emerald-700 hover:bg-emerald-600 px-4 py-2 rounded-xl text-sm flex gap-1"><i class="fas fa-download"></i> CSV</button>
+    </div>
+    
+    <div id="listaOcorrencias" class="space-y-3 max-h-[550px] overflow-y-auto pr-1">
+      <!-- Cards dinâmicos -->
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- DADOS GLOBAIS ----------
+  let usuarios = JSON.parse(localStorage.getItem("usuarios")) || [
+    { user: "Gustavo", pass: "2402", admin: true }
+  ];
+  let ocorrencias = JSON.parse(localStorage.getItem("dados")) || [];
+
+  // Lista de naturezas (incluindo B.R.I destacado)
+  const naturezasRaw = `Apoio Escolar
+Apoio Feira
+Apoio Funerária
+Apoio Guarda Civil Municipal
+Apoio Manutenção
+Apoio Policia Ambiental
+Apoio Policia Cientifica
+Apoio Policia Civil
+Apoio Policia Militar
+Apoio Portaria
+Apoio Prefeitura
+Apoio Resgate
+Apoio Samu
+Apoio a Administração
+Apoio ao Evento
+Apoio ao Funcionário da Apaps
+Apoio ao Prestador de Serviços
+Apoio ao Proprietário
+Apoio ao Redutor de Velocidade
+Apoio ao Visitante
+Atendimento ao Sap
+Atropelamento
+Atropelamento de Animais
+Auto lesão
+Averiguação de Residência
+Averiguação de Suspeito
+Averiguação de Veículo Suspeito
+B.R.I - Notificação
+Captura de Animal
+Captura de Procurado
+Caso Clinico
+Colica Renal
+Colisão
+Comunicação de Fato
+Convulsão
+Corte de arvore
+Cólica renal
+Danos ao Patrimonio
+Desinteligência
+Desmatamento
+Desobstrução de via
+Desobstrução em vias
+Desperdício de água
+BRI - Advertência Art 40
+Devolução de Animal
+Devolução de documento pessoal
+Devolução de objeto
+Dificuldade respiratoria
+Dificuldade respiratória
+Disparo de Alarme
+Embriaguez
+Foco de Incendio
+Furto
+Furto Solucionado
+Hipertensão
+IAM (Infarto Agudo no miocardio)
+Incêndio em Veiculo
+Incêndio em mata
+Incêndio em residência
+Incêndio em veículo
+Infarto agudo no miocárdio
+Invasão
+Mal súbito
+Material Constatado
+Óbito
+Objetos Encontrados
+Outros
+PCR (Parada Cardio Respiratoria)
+Parada cardiorrespiratória
+Perturbação de Sossego
+Portao Aberto
+Porte de Entorpecentes
+Preso em ferragens
+Queda
+Queimadura
+Roubo
+Sindrome Gripal
+Tentativa de Furto
+Tentativa de Homicídio
+Tentativa de Suicídio
+Treinamento
+Vandalismo
+Vazamento
+Vistoria em Arvore
+Vitima presa em ferragens`;
+
+  // Variáveis para fotos temporárias
+  let fotosTemp = []; // array de base64 strings
+
+  // Preencher select naturezas
+  function preencherNaturezas() {
+    const select = document.getElementById("naturezaSelect");
+    if (!select) return;
+    select.innerHTML = "";
+    naturezasRaw.split("\n").forEach(n => {
+      if (n.trim()) {
+        let option = document.createElement("option");
+        option.value = n.trim();
+        option.textContent = n.trim();
+        if (n.trim().toLowerCase().includes("b.r.i")) option.style.fontWeight = "bold";
+        select.appendChild(option);
+      }
+    });
+  }
+
+  // preview das fotos selecionadas
+  function atualizarPreviewFotos() {
+    const container = document.getElementById("previewFotos");
+    if (!container) return;
+    container.innerHTML = "";
+    fotosTemp.forEach((base64, idx) => {
+      const div = document.createElement("div");
+      div.className = "relative";
+      div.innerHTML = `
+        <img src="${base64}" class="preview-img">
+        <button onclick="removerFotoTemp(${idx})" class="absolute -top-2 -right-2 bg-red-600 rounded-full w-5 h-5 text-xs flex items-center justify-center"><i class="fas fa-times"></i></button>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  window.removerFotoTemp = (idx) => {
+    fotosTemp.splice(idx, 1);
+    atualizarPreviewFotos();
+  };
+
+  window.limparFotosSelecionadas = () => {
+    fotosTemp = [];
+    document.getElementById("fotosInput").value = "";
+    atualizarPreviewFotos();
+  };
+
+  // converter files para base64
+  function processarFilesParaBase64(files) {
+    return new Promise((resolve) => {
+      let resultados = [];
+      let pendentes = 0;
+      if (files.length === 0) resolve([]);
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (!file.type.startsWith("image/")) continue;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          resultados.push(e.target.result);
+          pendentes++;
+          if (pendentes === files.length) resolve(resultados);
+        };
+        reader.readAsDataURL(file);
+      }
+      if (files.length === 0) resolve([]);
+    });
+  }
+
+  // Salvar ocorrência com fotos
+  async function salvarOcorrencia() {
+    const data = document.getElementById("dataOcc").value.trim();
+    const hora = document.getElementById("horaOcc").value.trim();
+    const lote = document.getElementById("loteOcc").value.trim();
+    const natureza = document.getElementById("naturezaSelect").value;
+    const grupo = document.getElementById("grupoOcc").value.trim();
+    const artigo = document.getElementById("artigoOcc").value.trim();
+
+    if (!data || !hora) { alert("⚠️ Preencha data e hora"); return; }
+    if (!natureza) { alert("⚠️ Selecione a natureza"); return; }
+
+    // pegar novas fotos do input
+    const inputFotos = document.getElementById("fotosInput");
+    let novasFotos = [];
+    if (inputFotos.files.length > 0) {
+      novasFotos = await processarFilesParaBase64(Array.from(inputFotos.files));
+    }
+    const todasFotos = [...fotosTemp, ...novasFotos];
+    if (todasFotos.length > 8) {
+      alert("Máximo de 8 fotos por ocorrência.");
+      return;
+    }
+
+    const novaOcc = {
+      id: Date.now(),
+      data, hora,
+      lote: lote || "Não informado",
+      natureza,
+      grupo: grupo || "",
+      artigo: artigo || "",
+      fotos: todasFotos,
+      timestamp: new Date().toISOString()
+    };
+
+    ocorrencias.push(novaOcc);
+    localStorage.setItem("dados", JSON.stringify(ocorrencias));
+
+    // limpar formulário e fotos
+    document.getElementById("loteOcc").value = "";
+    document.getElementById("grupoOcc").value = "";
+    document.getElementById("artigoOcc").value = "";
+    document.getElementById("fotosInput").value = "";
+    fotosTemp = [];
+    atualizarPreviewFotos();
+
+    // resetar data/hora para atual
+    const agora = new Date();
+    document.getElementById("dataOcc").value = agora.toISOString().split('T')[0];
+    document.getElementById("horaOcc").value = `${String(agora.getHours()).padStart(2,'0')}:${String(agora.getMinutes()).padStart(2,'0')}`;
+    
+    renderizarListaComBusca();
+    alert("✅ Ocorrência registrada com sucesso!");
+  }
+
+  // Função de busca (filtro texto)
+  let filtroAtual = "";
+  function filtrarOcorrencias() {
+    const termo = document.getElementById("campoBusca").value.toLowerCase();
+    filtroAtual = termo;
+    renderizarListaComBusca();
+  }
+
+  function renderizarListaComBusca() {
+    const container = document.getElementById("listaOcorrencias");
+    const qtdSpan = document.getElementById("qtdTotal");
+    if (!container) return;
+
+    let listaFiltrada = [...ocorrencias];
+    if (filtroAtual.trim() !== "") {
+      listaFiltrada = listaFiltrada.filter(occ => 
+        occ.lote?.toLowerCase().includes(filtroAtual) ||
+        occ.natureza?.toLowerCase().includes(filtroAtual) ||
+        occ.grupo?.toLowerCase().includes(filtroAtual) ||
+        occ.artigo?.toLowerCase().includes(filtroAtual) ||
+        occ.data?.includes(filtroAtual) ||
+        occ.hora?.includes(filtroAtual)
+      );
+    }
+    qtdSpan.innerText = listaFiltrada.length;
+    
+    if (listaFiltrada.length === 0) {
+      container.innerHTML = `<div class="text-center py-10 text-slate-400"><i class="fas fa-search"></i> Nenhuma ocorrência encontrada.</div>`;
+      return;
+    }
+    
+    // ordenar mais recentes primeiro
+    const reversed = [...listaFiltrada].reverse();
+    container.innerHTML = "";
+    reversed.forEach((occ) => {
+      const dataStr = occ.data || "—";
+      const horaStr = occ.hora || "—";
+      const loteStr = occ.lote;
+      const naturezaStr = occ.natureza;
+      const grupoStr = occ.grupo || "—";
+      const artigoStr = occ.artigo || "—";
+      const fotos = occ.fotos || [];
+      const isBRI = naturezaStr.toLowerCase().includes("b.r.i") || naturezaStr.toLowerCase().includes("bri");
+      
+      const fotosHtml = fotos.length > 0 ? `
+        <div class="flex flex-wrap gap-2 mt-2">
+          ${fotos.slice(0, 4).map((f, idx) => `<img src="${f}" class="photo-thumb" onclick="verFotoAmpliada('${f}')" title="Foto ${idx+1}">`).join('')}
+          ${fotos.length > 4 ? `<span class="text-xs text-slate-400 self-center">+${fotos.length-4}</span>` : ''}
+        </div>
+      ` : `<div class="text-xs text-slate-500 mt-1"><i class="far fa-images"></i> Sem fotos anexadas</div>`;
+      
+      const card = document.createElement("div");
+      card.className = `ocorrencia-card rounded-xl p-4 transition-all ${isBRI ? 'border-l-amber-400' : ''}`;
+      card.innerHTML = `
+        <div class="flex justify-between items-start flex-wrap gap-2">
+          <div class="flex gap-2 items-center flex-wrap">
+            <span class="bg-blue-600/30 px-2 py-0.5 rounded-full text-xs"><i class="far fa-calendar"></i> ${dataStr} ${horaStr}</span>
+            <span class="bg-slate-700 px-2 py-0.5 rounded-full text-xs"><i class="fas fa-map-marker-alt"></i> ${loteStr}</span>
+            ${isBRI ? '<span class="badge-bri text-xs px-2 py-0.5 rounded-full"><i class="fas fa-gavel"></i> B.R.I</span>' : ''}
+          </div>
+          <button onclick="excluirOcorrencia(${occ.id})" class="text-red-400 hover:text-red-300 text-sm"><i class="fas fa-trash-alt"></i></button>
+        </div>
+        <div class="mt-2">
+          <div class="font-semibold text-base flex items-center gap-2"><i class="fas fa-tag text-amber-400"></i> ${naturezaStr}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 text-sm text-slate-300 mt-1">
+            <div><i class="fas fa-layer-group"></i> Grupo: ${grupoStr}</div>
+            <div><i class="fas fa-scale-balanced"></i> Artigo: ${artigoStr}</div>
+          </div>
+          ${fotosHtml}
+        </div>
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.verFotoAmpliada = (src) => {
+    const modal = document.createElement("div");
+    modal.className = "fixed inset-0 bg-black/90 flex items-center justify-center z-50 p-4";
+    modal.onclick = () => modal.remove();
+    modal.innerHTML = `<img src="${src}" class="max-w-full max-h-full rounded-xl shadow-2xl" onclick="event.stopPropagation()"> <button class="absolute top-5 right-5 text-white text-3xl">&times;</button>`;
+    modal.querySelector("button").onclick = () => modal.remove();
+    document.body.appendChild(modal);
+  };
+
+  window.excluirOcorrencia = (id) => {
+    if (confirm("Tem certeza que deseja excluir esta ocorrência permanentemente?")) {
+      ocorrencias = ocorrencias.filter(occ => occ.id !== id);
+      localStorage.setItem("dados", JSON.stringify(ocorrencias));
+      renderizarListaComBusca();
+    }
+  };
+
+  // Evento de busca ao digitar
+  document.addEventListener("DOMContentLoaded", () => {
+    const buscaInput = document.getElementById("campoBusca");
+    if (buscaInput) buscaInput.addEventListener("input", filtrarOcorrencias);
+  });
+
+  // Exportar CSV
+  function exportarCSV() {
+    if (ocorrencias.length === 0) { alert("Sem dados para exportar"); return; }
+    let rows = [["DATA", "HORA", "LOTE", "NATUREZA", "GRUPO", "ARTIGO", "QUANTIDADE_FOTOS"]];
+    ocorrencias.forEach(occ => {
+      rows.push([
+        occ.data, occ.hora, occ.lote, occ.natureza, occ.grupo, occ.artigo,
+        (occ.fotos?.length || 0).toString()
+      ]);
+    });
+    const csv = rows.map(row => row.map(cell => `"${cell}"`).join(",")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], {type: "text/csv;charset=utf-8;"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `ocorrencias_${new Date().toISOString().slice(0,19)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    alert("CSV exportado!");
+  }
+
+  // Admin criar usuário
+  function criarUsuario() {
+    const novoUser = document.getElementById("novoUser").value.trim();
+    const novaPass = document.getElementById("novoPass").value.trim();
+    if (!novoUser || !novaPass) { alert("Preencha usuário e senha"); return; }
+    if (usuarios.find(u => u.user === novoUser)) { alert("Usuário já existe"); return; }
+    usuarios.push({ user: novoUser, pass: novaPass, admin: false });
+    localStorage.setItem("usuarios", JSON.stringify(usuarios));
+    alert(`Usuário ${novoUser} criado!`);
+    document.getElementById("novoUser").value = "";
+    document.getElementById("novoPass").value = "";
+  }
+
+  // Login
+  function login() {
+    const user = document.getElementById("loginUser").value.trim();
+    const pass = document.getElementById("loginPass").value;
+    const usuario = usuarios.find(u => u.user === user && u.pass === pass);
+    if (!usuario) { alert("Credenciais inválidas"); return; }
+    
+    document.getElementById("loginContainer").classList.add("hidden");
+    document.getElementById("appContainer").classList.remove("hidden");
+    
+    const adminPanel = document.getElementById("adminPanel");
+    if (usuario.admin) adminPanel.classList.remove("hidden");
+    else adminPanel.classList.add("hidden");
+    
+    // carregar lista e setar data/hora padrão
+    const hoje = new Date();
+    document.getElementById("dataOcc").value = hoje.toISOString().split('T')[0];
+    document.getElementById("horaOcc").value = `${String(hoje.getHours()).padStart(2,'0')}:${String(hoje.getMinutes()).padStart(2,'0')}`;
+    renderizarListaComBusca();
+  }
+
+  function logout() { location.reload(); }
+
+  // Inicializar sistema
+  function inicializar() {
+    preencherNaturezas();
+    // carregar dados persistidos
+    const storedDados = localStorage.getItem("dados");
+    if (storedDados) ocorrencias = JSON.parse(storedDados);
+    const storedUsers = localStorage.getItem("usuarios");
+    if (storedUsers) usuarios = JSON.parse(storedUsers);
+    // garantir admin Gustavo
+    if (!usuarios.find(u => u.user === "Gustavo" && u.admin)) {
+      if (!usuarios.find(u => u.user === "Gustavo")) usuarios.push({ user: "Gustavo", pass: "2402", admin: true });
+      else usuarios.find(u => u.user === "Gustavo").admin = true;
+      localStorage.setItem("usuarios", JSON.stringify(usuarios));
+    }
+    // evento de enter no login
+    document.getElementById("loginPass")?.addEventListener("keypress", (e) => e.key === "Enter" && login());
+    // capturar fotos do input para preview
+    const inputFotos = document.getElementById("fotosInput");
+    if (inputFotos) {
+      inputFotos.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files);
+        const novas = await processarFilesParaBase64(files);
+        fotosTemp.push(...novas);
+        atualizarPreviewFotos();
+        e.target.value = ""; // limpar input para permitir novos uploads
+      });
+    }
+  }
+  window.onload = inicializar;
+  window.salvarOcorrencia = salvarOcorrencia;
+  window.login = login;
+  window.logout = logout;
+  window.criarUsuario = criarUsuario;
+  window.exportarCSV = exportarCSV;
+  window.filtrarOcorrencias = filtrarOcorrencias;
+</script>
+</body>
+</html>
